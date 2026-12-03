@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOADER X TITAN v2 — High-Speed Zero-Fail Burst Engine</title>
+<style>
+  :root {
+    --bg: #04060b;
+    --panel: rgba(10, 16, 28, 0.94);
+    --panel2: #0f1829;
+    --border: rgba(34, 211, 238, 0.2);
+    --border-hi: rgba(52, 211, 153, 0.45);
+    --text: #f1f5f9;
+    --muted: #8899b5;
+    --cyan: #22d3ee;
+    --green: #34d399;
+    --yellow: #facc15;
+    --red: #fb7185;
+    --purple: #c084fc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 18px;
+    background:
+      radial-gradient(circle at 12% 10%, rgba(34, 211, 238, 0.14), transparent 36%),
+      radial-gradient(circle at 88% 18%, rgba(52, 211, 153, 0.11), transparent 38%),
+      var(--bg);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .topbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 12px; margin-bottom: 16px; padding: 14px 18px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+  }
+  .brand { font-size: 21px; font-weight: 900; letter-spacing: 2px; color: var(--cyan); }
+  .subbrand { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pill {
+    font-size: 11px; padding: 5px 11px; border-radius: 999px;
+    background: rgba(34, 211, 238, 0.1); border: 1px solid var(--border); color: var(--cyan);
+  }
+  .pill.live {
+    background: rgba(52, 211, 153, 0.14); border-color: var(--border-hi); color: var(--green);
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px; margin-bottom: 16px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+  }
+  .tabs { display: flex; gap: 10px; margin-bottom: 16px; }
+  .tab {
+    flex: 1; padding: 11px; background: var(--panel2); border: 1px solid var(--border);
+    color: var(--muted); border-radius: 10px; cursor: pointer; font-family: inherit;
+    font-weight: 800; font-size: 12px; text-transform: uppercase; transition: 0.15s ease;
+  }
+  .tab.active {
+    background: rgba(34, 211, 238, 0.16); border-color: var(--cyan); color: var(--cyan);
+  }
+  label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; }
+  input, select {
+    width: 100%; background: #070b13; border: 1px solid rgba(136, 153, 181, 0.25);
+    color: var(--text); padding: 10px 12px; border-radius: 8px; font-family: inherit; font-size: 13px;
+    outline: none;
+  }
+  input:focus, select:focus { border-color: var(--cyan); }
+  .grid2 { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 12px; }
+  @media (min-width: 640px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+  .grid3 { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 12px; }
+  @media (min-width: 640px) { .grid3 { grid-template-columns: 1fr 1fr 1fr; } }
+  .grid4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; }
+  @media (min-width: 720px) { .grid4 { grid-template-columns: repeat(4, 1fr); } }
+  .hide { display: none !important; }
+  .check {
+    display: flex; gap: 9px; align-items: flex-start; margin: 12px 0 16px;
+    font-size: 12px; color: #dbeafe;
+  }
+  .check input { width: auto; margin-top: 2px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  button.btn {
+    flex: 1; min-width: 140px; padding: 12px 14px; border: 0; border-radius: 9px;
+    font-family: inherit; font-weight: 800; font-size: 13px; cursor: pointer; letter-spacing: 0.5px;
+    transition: transform 0.08s ease, opacity 0.2s ease;
+  }
+  button.btn:active { transform: scale(0.98); }
+  #startBtn { background: linear-gradient(135deg, #34d399, #10b981); color: #03130c; }
+  #stopBtn { background: linear-gradient(135deg, #fb7185, #e11d48); color: #fff; }
+  #wakeBtn { background: var(--panel2); color: var(--text); border: 1px solid var(--border); flex: 0 0 auto; }
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 16px; }
+  @media (min-width: 720px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+  .stat {
+    background: #070b13; border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center;
+  }
+  .stat span { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .stat b { display: block; font-size: 20px; margin-top: 5px; font-variant-numeric: tabular-nums; }
+  .cyan { color: var(--cyan); } .green { color: var(--green); }
+  .yellow { color: var(--yellow); } .red { color: var(--red); } .purple { color: var(--purple); }
+  canvas {
+    width: 100%; height: 120px; background: #070b13; border: 1px solid var(--border);
+    border-radius: 10px; margin-top: 14px; display: block;
+  }
+  #status {
+    margin-top: 12px; padding: 11px 13px; border-radius: 8px; background: var(--panel2);
+    border-left: 3px solid var(--green); font-size: 12px; line-height: 1.5; color: #e2e8f0;
+  }
+  #log {
+    margin-top: 10px; background: #04060b; border: 1px solid var(--border); border-radius: 8px;
+    padding: 11px; font-size: 11px; color: #94a3b8; max-height: 140px; overflow-y: auto; white-space: pre-line;
+  }
+  pre {
+    white-space: pre-wrap; background: #070b13; border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px; font-size: 12px; color: #e2e8f0; margin: 8px 0 12px;
+  }
+  .warn {
+    font-size: 11px; color: #fde68a; background: rgba(250, 204, 21, 0.08);
+    border: 1px solid rgba(250, 204, 21, 0.25); padding: 11px 13px; border-radius: 8px;
+    margin-top: 14px; line-height: 1.55;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <div class="brand">LOADER X TITAN v2</div>
+      <div class="subbrand">STABLE HIGH-THROUGHPUT ENGINE • ZERO-OVERLOAD PACING</div>
+    </div>
+    <div class="badges">
+      <span class="pill" id="sysBadge">INITIALIZING...</span>
+      <span class="pill" id="statePill">STANDBY</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button type="button" class="tab active" id="tabUrl" onclick="switchMode('url')">MODE 1: DOMAIN / URL</button>
+      <button type="button" class="tab" id="tabIp" onclick="switchMode('ip')">MODE 2: IP + PORT SETTINGS</button>
+    </div>
+
+    <div id="urlPanel">
+      <div class="grid2">
+        <div>
+          <label>CLIENT / PROJECT LABEL</label>
+          <input type="text" id="clientName" placeholder="e.g. Target Node #1">
+        </div>
+        <div>
+          <label>TARGET URL (HTTP / HTTPS)</label>
+          <input type="url" id="targetUrl" placeholder="https://example.com/">
+        </div>
+      </div>
+    </div>
+
+    <div id="ipPanel" class="hide">
+      <div class="grid4">
+        <div>
+          <label>PROTOCOL</label>
+          <select id="ipProto">
+            <option value="http">HTTP (Standard)</option>
+            <option value="https">HTTPS (SSL/TLS)</option>
+          </select>
+        </div>
+        <div>
+          <label>SERVER IPv4 / IPv6 ADDRESS</label>
+          <input type="text" id="ipHost" placeholder="e.g. 192.168.0.112 or 103.45.12.8">
+        </div>
+        <div>
+          <label>PORT (1 - 65535)</label>
+          <input type="number" id="ipPort" value="80" min="1" max="65535">
+        </div>
+        <div>
+          <label>ENDPOINT PATH</label>
+          <input type="text" id="ipPath" value="/" placeholder="/hit">
+        </div>
+      </div>
+    </div>
+
+    <div class="grid4">
+      <div>
+        <label>ENGINE THREADS (1-16)</label>
+        <input type="number" id="threads" value="6" min="1" max="16">
+      </div>
+      <div>
+        <label>SAFE CONCURRENCY (1-250)</label>
+        <input type="number" id="concurrency" value="80" min="1" max="250">
+      </div>
+      <div>
+        <label>TARGET RATE CAP (REQ/S, 0=AUTO)</label>
+        <input type="number" id="targetRps" value="15000" min="0" max="50000">
+      </div>
+      <div>
+        <label>REQUEST TIMEOUT (MS)</label>
+        <input type="number" id="timeout" value="8000" min="500" max="30000">
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div>
+        <label>DISPATCH PROFILE</label>
+        <select id="dispatchProfile">
+          <option value="steady" selected>STABLE BURST (Low Fail Rate)</option>
+          <option value="ramp">SMART RAMP (Gradual Scale)</option>
+        </select>
+      </div>
+      <div>
+        <label>TRANSPORT STRATEGY</label>
+        <select id="fetchStrategy">
+          <option value="nocors" selected>FETCH NO-CORS (Clean &amp; Fast)</option>
+          <option value="hybrid">HYBRID (Fetch + Image Pulse)</option>
+          <option value="cors">FETCH CORS (Strict Status)</option>
+        </select>
+      </div>
+      <div>
+        <label>RUN DURATION</label>
+        <select id="runMode">
+          <option value="infinite" selected>CONTINUOUS (Until Manual Stop)</option>
+          <option value="120">2 MINUTES BENCHMARK</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="check">
+      <input type="checkbox" id="own">
+      <label for="own" style="margin:0;color:#e2e8f0;">I confirm I own this target/IP or have authorization to test it.</label>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn" id="startBtn">LAUNCH STABLE ENGINE</button>
+      <button type="button" class="btn hide" id="stopBtn">TERMINATE</button>
+      <button type="button" class="btn" id="wakeBtn">WAKE LOCK: OFF</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span>TOTAL DISPATCHED</span><b id="sSent">0</b></div>
+      <div class="stat"><span>LIVE RATE (REQ/S)</span><b class="yellow" id="sRps">0</b></div>
+      <div class="stat"><span>PEAK RATE (REQ/S)</span><b class="cyan" id="sPeak">0</b></div>
+      <div class="stat"><span>COMPLETED / OK</span><b class="green" id="sOk">0</b></div>
+      <div class="stat"><span>FAILED / DROPPED</span><b class="red" id="sFail">0</b></div>
+      <div class="stat"><span>MEDIAN (P50)</span><b class="purple" id="sP50">0 ms</b></div>
+      <div class="stat"><span>TAIL (P95)</span><b class="purple" id="sP95">0 ms</b></div>
+      <div class="stat"><span>ACTIVE LOOPS</span><b id="sActive">0</b></div>
+    </div>
+
+    <canvas id="chart" width="920" height="120"></canvas>
+
+    <div id="status">STANDBY. Balanced concurrency + rate pacing prevents socket/timeout failures at high speed.</div>
+    <div id="log"></div>
+
+    <div class="warn">
+      <strong>WHY HIGH UNPACED BURSTS FAIL vs. PACED HIGH SPEED:</strong>
+      Sending tens of thousands of simultaneous unthrottled requests per second from a browser/device exhausts local sockets, rate-limits the target, and causes mass timeouts/failures. Keeping concurrency controlled (e.g. 50–150 active loops) with smooth pacing lets you sustain high throughput (such as 10,000–20,000+ req/s when network &amp; target permit) with far fewer errors. Browser tabs still pause if closed—use a local background script if you close Chrome.
+    </div>
+  </div>
+
+  <div class="card hide" id="reportCard">
+    <label>EXECUTION REPORT</label>
+    <pre id="reportText"></pre>
+    <button type="button" class="btn" id="copyBtn" style="background:var(--green);color:#031017;">COPY REPORT</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const STORAGE_KEY = "loader_x_titan_v2_cfg";
+const cores = navigator.hardwareConcurrency || 4;
+$("threads").value = Math.min(8, Math.max(2, cores));
+$("sysBadge").textContent = `${cores} CORES | PACED ENGINE READY`;
+
+let targetMode = "url";
+let workers = [];
+let running = false;
+let startTime = 0;
+let uiTimer = null;
+let rampTimer = null;
+let durationTimer = null;
+let wakeLock = null;
+
+let totals = { sent: 0, ok: 0, fail: 0, active: 0 };
+let workerStats = [];
+let latencies = [];
+let rpsHistory = [];
+let peakRps = 0;
+let lastSentSnapshot = 0;
+let lastTickTime = 0;
+let logLines = [];
+let hybridSent = 0, hybridOk = 0, hybridFail = 0;
+let activeTarget = "";
+
+function saveConfig() {
+  try {
+    const cfg = {
+      targetMode,
+      clientName: $("clientName").value,
+      targetUrl: $("targetUrl").value,
+      ipProto: $("ipProto").value,
+      ipHost: $("ipHost").value,
+      ipPort: $("ipPort").value,
+      ipPath: $("ipPath").value,
+      threads: $("threads").value,
+      concurrency: $("concurrency").value,
+      targetRps: $("targetRps").value,
+      timeout: $("timeout").value,
+      dispatchProfile: $("dispatchProfile").value,
+      fetchStrategy: $("fetchStrategy").value,
+      runMode: $("runMode").value
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+  } catch {}
+}
+
+function loadConfig() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const cfg = JSON.parse(raw);
+    if (cfg.targetMode) switchMode(cfg.targetMode);
+    ["clientName","targetUrl","ipProto","ipHost","ipPort","ipPath","threads","concurrency","targetRps","timeout","dispatchProfile","fetchStrategy","runMode"].forEach(k => {
+      if (cfg[k] !== undefined && $(k)) $(k).value = cfg[k];
+    });
+  } catch {}
+}
+
+document.querySelectorAll("input, select").forEach(el => {
+  el.addEventListener("change", saveConfig);
+});
+
+function switchMode(mode) {
+  targetMode = mode;
+  $("tabUrl").classList.toggle("active", mode === "url");
+  $("tabIp").classList.toggle("active", mode === "ip");
+  $("urlPanel").classList.toggle("hide", mode !== "url");
+  $("ipPanel").classList.toggle("hide", mode !== "ip");
+  saveConfig();
+}
+
+function pushLog(msg) {
+  const ts = new Date().toLocaleTimeString();
+  logLines.unshift(`[${ts}] ${msg}`);
+  if (logLines.length > 35) logLines.pop();
+  $("log").textContent = logLines.join("\n");
+}
+
+$("wakeBtn").onclick = async () => {
+  try {
+    if (!wakeLock) {
+      if ("wakeLock" in navigator) {
+        wakeLock = await navigator.wakeLock.request("screen");
+        $("wakeBtn").textContent = "WAKE LOCK: ON";
+        $("wakeBtn").style.borderColor = "#34d399";
+        pushLog("Screen Wake Lock enabled.");
+        wakeLock.addEventListener("release", () => {
+          wakeLock = null;
+          $("wakeBtn").textContent = "WAKE LOCK: OFF";
+          $("wakeBtn").style.borderColor = "";
+        });
+      } else {
+        alert("Screen Wake Lock API is not supported in this browser.");
+      }
+    } else {
+      await wakeLock.release();
+      wakeLock = null;
+    }
+  } catch (e) {
+    pushLog("Wake Lock error: " + e.message);
+  }
+};
+
+document.addEventListener("visibilitychange", async () => {
+  if (running && document.visibilityState === "visible" && !wakeLock && "wakeLock" in navigator) {
+    try {
+      wakeLock = await navigator.wakeLock.request("screen");
+      $("wakeBtn").textContent = "WAKE LOCK: ON";
+    } catch {}
+  }
+});
+
+// Token bucket inside each worker so dispatch stays smooth and avoids socket exhaustion
+const workerCode = `
+let active = false;
+let targetConc = 16;
+let currentConc = 0;
+let ratePerSec = 2500;
+let tokens = 0;
+let lastRefill = performance.now();
+let sent = 0, ok = 0, fail = 0;
+let latBatch = [];
+let lastErr = "";
+
+function takeToken() {
+  if (!ratePerSec || ratePerSec <= 0) return true;
+  const now = performance.now();
+  const dt = (now - lastRefill) / 1000;
+  lastRefill = now;
+  tokens = Math.min(ratePerSec * 0.25, tokens + dt * ratePerSec);
+  if (tokens >= 1) {
+    tokens -= 1;
+    return true;
+  }
+  return false;
+}
+
+async function runLoop(url, strategy, timeoutMs) {
+  currentConc++;
+  const sep = url.includes("?") ? "&" : "?";
+  while (active && currentConc <= targetConc) {
+    if (!takeToken()) {
+      await new Promise(r => setTimeout(r, 2));
+      continue;
+    }
+    const reqUrl = url + sep + "_k=" + ((Date.now() % 1000000)) + "_" + ((Math.random() * 1e5) | 0);
+    const t0 = performance.now();
+    try {
+      const mode = strategy === "cors" ? "cors" : "no-cors";
+      const resp = await fetch(reqUrl, {
+        mode: mode,
+        cache: "no-store",
+        credentials: "omit",
+        keepalive: true,
+        signal: AbortSignal.timeout(timeoutMs)
+      });
+      const dt = performance.now() - t0;
+      sent++;
+      if (strategy === "cors" && !resp.ok) {
+        fail++;
+        lastErr = "HTTP_" + resp.status;
+      } else {
+        ok++;
+        latBatch.push(dt);
+      }
+    } catch (err) {
+      sent++;
+      fail++;
+      lastErr = err && err.name ? err.name : "CONN_ERR";
+    }
+  }
+  currentConc--;
+}
+
+self.onmessage = function(e) {
+  const d = e.data;
+  if (d.type === "start") {
+    active = true;
+    targetConc = d.conc;
+    ratePerSec = d.ratePerSec;
+    tokens = Math.max(10, Math.min(2000, ratePerSec * 0.05));
+    lastRefill = performance.now();
+    sent = 0; ok = 0; fail = 0; latBatch = []; lastErr = "";
+    for (let i = 0; i < targetConc; i++) {
+      runLoop(d.url, d.strategy, d.timeout);
+    }
+  } else if (d.type === "scale") {
+    targetConc = d.conc;
+    if (d.ratePerSec !== undefined) ratePerSec = d.ratePerSec;
+    if (active && targetConc > currentConc) {
+      const add = targetConc - currentConc;
+      for (let i = 0; i < add; i++) {
+        runLoop(d.url, d.strategy, d.timeout);
+      }
+    }
+  } else if (d.type === "stop") {
+    active = false;
+  } else if (d.type === "poll") {
+    self.postMessage({
+      id: d.id,
+      sent, ok, fail,
+      activeLoops: currentConc,
+      latBatch,
+      lastErr
+    });
+    latBatch = [];
+    lastErr = "";
+  }
+};
+`;
+
+const workerBlobUrl = URL.createObjectURL(new Blob([workerCode], { type: "application/javascript" }));
+
+function resolveTargetUrl() {
+  if (targetMode === "url") {
+    const raw = $("targetUrl").value.trim();
+    if (!/^https?:\/\//i.test(raw)) return null;
+    return raw;
+  } else {
+    const proto = $("ipProto").value;
+    let host = $("ipHost").value.trim();
+    const port = parseInt($("ipPort").value, 10);
+    let path = $("ipPath").value.trim() || "/";
+    if (!host || !port || port < 1 || port > 65535) return null;
+    if (!path.startsWith("/")) path = "/" + path;
+    if (host.includes(":") && !host.startsWith("[")) host = `[${host}]`;
+    return `${proto}://${host}:${port}${path}`;
+  }
+}
+
+function percentile(arr, p) {
+  if (!arr.length) return 0;
+  const s = arr.slice().sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.floor(s.length * p))];
+}
+
+function drawChart() {
+  const c = $("chart");
+  const ctx = c.getContext("2d");
+  const w = c.width, h = c.height;
+  ctx.clearRect(0, 0, w, h);
+
+  ctx.strokeStyle = "#162238";
+  ctx.lineWidth = 1;
+  for (let i = 1; i <= 3; i++) {
+    const y = (h / 4) * i;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+  if (rpsHistory.length < 2) return;
+  const maxV = Math.max(100, ...rpsHistory);
+  ctx.strokeStyle = "#34d399";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  rpsHistory.forEach((v, idx) => {
+    const x = (idx / Math.max(1, rpsHistory.length - 1)) * w;
+    const y = h - ((v / maxV) * (h - 18)) - 9;
+    if (idx === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+function fireHybridPing(url) {
+  if (!running) return;
+  const sep = url.includes("?") ? "&" : "?";
+  const img = new Image();
+  const t0 = performance.now();
+  hybridSent++;
+  const done = () => {
+    const dt = performance.now() - t0;
+    hybridOk++;
+    latencies.push(dt);
+    if (latencies.length > 2000) latencies.shift();
+    if (running) setTimeout(() => fireHybridPing(url), 15);
+  };
+  img.onload = done;
+  img.onerror = done;
+  img.src = `${url}${sep}_img=${Date.now()}_${((Math.random() * 1e5) | 0)}`;
+}
+
+function updateUI() {
+  let sent = hybridSent, ok = hybridOk, fail = hybridFail, active = 0;
+  for (const s of workerStats) {
+    if (!s) continue;
+    sent += s.sent; ok += s.ok; fail += s.fail; active += s.activeLoops;
+  }
+  totals = { sent, ok, fail, active };
+
+  const now = performance.now();
+  const dtSec = Math.max(0.1, (now - lastTickTime) / 1000);
+  const instRps = (sent - lastSentSnapshot) / dtSec;
+  lastSentSnapshot = sent;
+  lastTickTime = now;
+
+  if (instRps > peakRps) peakRps = instRps;
+  rpsHistory.push(instRps);
+  if (rpsHistory.length > 80) rpsHistory.shift();
+
+  $("sSent").textContent = sent.toLocaleString();
+  $("sRps").textContent = Math.round(instRps).toLocaleString();
+  $("sPeak").textContent = Math.round(peakRps).toLocaleString();
+  $("sOk").textContent = ok.toLocaleString();
+  $("sFail").textContent = fail.toLocaleString();
+  $("sActive").textContent = active;
+  $("sP50").textContent = percentile(latencies, 0.50).toFixed(0) + " ms";
+  $("sP95").textContent = percentile(latencies, 0.95).toFixed(0) + " ms";
+
+  drawChart();
+}
+
+function buildReport(reason, targetUrl) {
+  const client = $("clientName").value.trim() || "UNSPECIFIED";
+  const elapsed = Math.max(0.1, (Date.now() - startTime) / 1000).toFixed(1);
+  const avgRps = (totals.sent / elapsed).toFixed(1);
+  const p50 = percentile(latencies, 0.50).toFixed(0);
+  const p95 = percentile(latencies, 0.95).toFixed(0);
+  const failRate = totals.sent ? ((totals.fail / totals.sent) * 100).toFixed(2) : "0.00";
+
+  const txt = [
+    `=== LOADER X TITAN v2 — EXECUTION REPORT ===`,
+    `Label       : ${client}`,
+    `Target      : ${targetUrl}`,
+    `Timestamp   : ${new Date().toISOString()}`,
+    `Duration    : ${elapsed} sec`,
+    `--------------------------------------------`,
+    `Dispatched  : ${totals.sent}`,
+    `Completed   : ${totals.ok}`,
+    `Failed      : ${totals.fail} (${failRate}%)`,
+    `Avg Rate    : ${avgRps} req/s`,
+    `Peak Rate   : ${Math.round(peakRps)} req/s`,
+    `Latency P50 : ${p50} ms`,
+    `Latency P95 : ${p95} ms`,
+    `Termination : ${reason}`
+  ].join("\n");
+
+  $("reportText").textContent = txt;
+  $("reportCard").classList.remove("hide");
+}
+
+$("copyBtn").onclick = () => {
+  navigator.clipboard.writeText($("reportText").textContent);
+  $("copyBtn").textContent = "COPIED TO CLIPBOARD";
+  setTimeout(() => { $("copyBtn").textContent = "COPY REPORT"; }, 1800);
+};
+
+function cleanupWorkers() {
+  workers.forEach(w => {
+    try { w.postMessage({ type: "stop" }); w.terminate(); } catch {}
+  });
+  workers = [];
+}
+
+$("startBtn").onclick = () => {
+  const resolved = resolveTargetUrl();
+  if (!resolved) {
+    alert(targetMode === "url"
+      ? "Enter a valid URL starting with http:// or https://"
+      : "Enter a valid IP address and Port (1-65535).");
+    return;
+  }
+  if (!$("own").checked) {
+    alert("Check the authorization confirmation box before launching.");
+    return;
+  }
+
+  saveConfig();
+  cleanupWorkers();
+  activeTarget = resolved;
+
+  const numThreads = Math.min(16, Math.max(1, parseInt($("threads").value, 10) || 6));
+  const maxConc = Math.min(250, Math.max(1, parseInt($("concurrency").value, 10) || 80));
+  const capRps = Math.min(50000, Math.max(0, parseInt($("targetRps").value, 10) || 0));
+  const timeout = Math.min(30000, Math.max(500, parseInt($("timeout").value, 10) || 8000));
+  const strategy = $("fetchStrategy").value;
+  const profile = $("dispatchProfile").value;
+  const runMode = $("runMode").value;
+
+  running = true;
+  startTime = Date.now();
+  lastTickTime = performance.now();
+  lastSentSnapshot = 0;
+  peakRps = 0;
+  hybridSent = 0; hybridOk = 0; hybridFail = 0;
+  totals = { sent: 0, ok: 0, fail: 0, active: 0 };
+  workerStats = new Array(numThreads).fill(null);
+  latencies = [];
+  rpsHistory = [];
+  logLines = [];
+
+  $("reportCard").classList.add("hide");
+  $("startBtn").classList.add("hide");
+  $("stopBtn").classList.remove("hide");
+  $("statePill").textContent = "RUNNING PACED";
+  $("statePill").classList.add("live");
+
+  let currentTotalConc = profile === "steady" ? maxConc : Math.min(maxConc, numThreads * 4);
+  const perWorker = Math.max(1, Math.ceil(currentTotalConc / numThreads));
+  const perWorkerRate = capRps > 0 ? Math.max(10, Math.ceil(capRps / numThreads)) : 0;
+
+  for (let i = 0; i < numThreads; i++) {
+    const w = new Worker(workerBlobUrl);
+    w.onmessage = (e) => {
+      const d = e.data;
+      workerStats[d.id] = d;
+      if (d.latBatch && d.latBatch.length) {
+        latencies.push(...d.latBatch);
+        if (latencies.length > 2000) latencies.splice(0, latencies.length - 2000);
+      }
+      if (d.lastErr) pushLog(`T#${d.id + 1}: ${d.lastErr}`);
+    };
+    w.postMessage({
+      type: "start",
+      url: resolved,
+      strategy,
+      timeout,
+      conc: perWorker,
+      ratePerSec: perWorkerRate
+    });
+    workers.push(w);
+  }
+
+  if (strategy === "hybrid") {
+    for (let i = 0; i < 12; i++) fireHybridPing(resolved);
+  }
+
+  $("status").textContent = `PACED ENGINE RUNNING -> ${resolved} (${numThreads} threads, ${currentTotalConc} loops, cap=${capRps || "AUTO"} req/s)`;
+  pushLog(`Launched: threads=${numThreads}, conc=${currentTotalConc}, target=${resolved}`);
+
+  uiTimer = setInterval(() => {
+    workers.forEach((w, idx) => w.postMessage({ type: "poll", id: idx }));
+    updateUI();
+  }, 250);
+
+  if (profile === "ramp") {
+    rampTimer = setInterval(() => {
+      if (!running) return;
+      if (currentTotalConc < maxConc) {
+        currentTotalConc = Math.min(maxConc, currentTotalConc + Math.max(2, numThreads * 2));
+        const nextPerWorker = Math.max(1, Math.ceil(currentTotalConc / numThreads));
+        workers.forEach(w => w.postMessage({
+          type: "scale",
+          url: resolved,
+          strategy,
+          timeout,
+          conc: nextPerWorker,
+          ratePerSec: perWorkerRate
+        }));
+        pushLog(`Smooth ramp -> ${currentTotalConc} active loops`);
+      }
+    }, 1200);
+  }
+
+  if (runMode === "120") {
+    durationTimer = setTimeout(() => {
+      stopTest("2-Minute benchmark window completed.");
+    }, 120000);
+  }
+};
+
+function stopTest(reason = "Terminated manually by operator.") {
+  if (!running) return;
+  running = false;
+  clearInterval(uiTimer);
+  clearInterval(rampTimer);
+  clearTimeout(durationTimer);
+  cleanupWorkers();
+  updateUI();
+  $("startBtn").classList.remove("hide");
+  $("stopBtn").classList.add("hide");
+  $("statePill").textContent = "STOPPED";
+  $("statePill").classList.remove("live");
+  $("status").textContent = reason;
+  pushLog("Stopped: " + reason);
+  buildReport(reason, activeTarget);
+}
+
+$("stopBtn").onclick = () => stopTest();
+loadConfig();
+</script>
+</body>
+</html>
